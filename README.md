@@ -572,3 +572,205 @@ public class homework14 {
 }
 ```
 ![Alt homework11](./homework14.jpg)
+# OOP2026
+### Homework14
+```java
+package a2048project;
+
+import java.util.Random;
+import java.util.Scanner;
+
+public class new2048 {
+    private static final int SIZE = 4;
+    private int[][] board;
+    private int score;
+    private Random random;
+
+    public new2048() {
+        board = new int[SIZE][SIZE];
+        score = 0;
+        random = new Random();
+        spawnTile();
+        spawnTile();
+    }
+
+    private void spawnTile() {
+        int emptyCount = 0;
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                if (board[r][c] == 0) emptyCount++;
+            }
+        }
+        if (emptyCount == 0) return;
+
+        int target = random.nextInt(emptyCount);
+        int count = 0;
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                if (board[r][c] == 0) {
+                    if (count == target) {
+                        board[r][c] = (random.nextInt(10) == 0) ? 4 : 2;
+                        return;
+                    }
+                    count++;
+                }
+            }
+        }
+    }
+
+    private int[] slideAndMerge(int[] row) {
+        int[] newRow = new int[SIZE];
+        int index = 0;
+
+        for (int num : row) {
+            if (num != 0) {
+                newRow[index++] = num;
+            }
+        }
+
+        // 2. 인접한 같은 숫자 병합
+        for (int i = 0; i < SIZE - 1; i++) {
+            if (newRow[i] != 0 && newRow[i] == newRow[i + 1]) {
+                newRow[i] *= 2;
+                score += newRow[i];
+                newRow[i + 1] = 0;
+            }
+        }
+
+        // 3. 병합 후 생긴 빈칸을 다시 왼쪽으로 밀착
+        int[] finalRow = new int[SIZE];
+        index = 0;
+        for (int num : newRow) {
+            if (num != 0) {
+                finalRow[index++] = num;
+            }
+        }
+        return finalRow;
+    }
+
+    private void rotateBoard() {
+        int[][] rotated = new int[SIZE][SIZE];
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                rotated[c][SIZE - 1 - r] = board[r][c];
+            }
+        }
+        board = rotated;
+    }
+
+    public boolean move(char direction) {
+        int rotations = 0;
+        switch (Character.toUpperCase(direction)) {
+            case 'A': rotations = 0; break; // 왼쪽
+            case 'S': rotations = 1; break; // 아래쪽
+            case 'D': rotations = 2; break; // 오른쪽
+            case 'W': rotations = 3; break; // 위쪽
+            default: return false;
+        }
+
+        for (int i = 0; i < rotations; i++) rotateBoard();
+
+        boolean moved = false;
+        for (int r = 0; r < SIZE; r++) {
+            int[] original = board[r].clone();
+            int[] merged = slideAndMerge(board[r]);
+            board[r] = merged;
+
+            for (int c = 0; c < SIZE; c++) {
+                if (original[c] != merged[c]) {
+                    moved = true;
+                }
+            }
+        }
+
+        for (int i = 0; i < (4 - rotations) % 4; i++) rotateBoard();
+
+        if (moved) {
+            spawnTile();
+        }
+        return moved;
+    }
+
+    public boolean isGameOver() {
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                if (board[r][c] == 0) return false;
+                if (r < SIZE - 1 && board[r][c] == board[r + 1][c]) return false;
+                if (c < SIZE - 1 && board[r][c] == board[r][c + 1]) return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean hasWon() {
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                if (board[r][c] == 2048) return true;
+            }
+        }
+        return false;
+    }
+
+    public void printBoard() {
+        System.out.println("\n=============================");
+        System.out.println(" SCORE: " + score);
+        System.out.println("=============================");
+        for (int r = 0; r < SIZE; r++) {
+            for (int c = 0; c < SIZE; c++) {
+                if (board[r][c] == 0) {
+                    System.out.printf("%6s", ".");
+                } else {
+                    System.out.printf("%6d", board[r][c]);
+                }
+            }
+            System.out.println("\n");
+        }
+        System.out.println("-----------------------------");
+        System.out.print("조작 [W:위, A:왼쪽, S:아래, D:오른쪽, Q:종료] > ");
+    }
+
+    public static void main(String[] args) {
+        new2048 game = new new2048();
+        Scanner scanner = new Scanner(System.in);
+        boolean wonAnnounced = false;
+
+        System.out.println("=== 콘솔 2048 게임을 시작합니다! ===");
+
+        while (true) {
+            game.printBoard();
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) continue;
+
+            char cmd = Character.toUpperCase(input.charAt(0));
+            if (cmd == 'Q') {
+                System.out.println("게임을 종료합니다. 최종 점수: " + game.score);
+                break;
+            }
+
+            if (cmd != 'W' && cmd != 'A' && cmd != 'S' && cmd != 'D') {
+                System.out.println("잘못된 입력입니다. W, A, S, D 중 하나를 입력해주세요.");
+                continue;
+            }
+
+            boolean moved = game.move(cmd);
+            if (!moved) {
+                System.out.println("그 방향으로는 움직일 수 없습니다!");
+            }
+
+            if (!wonAnnounced && game.hasWon()) {
+                game.printBoard();
+                System.out.println("축하합니다! 2048 타일을 완성했습니다! (계속 플레이 가능)");
+                wonAnnounced = true;
+            }
+
+            if (game.isGameOver()) {
+                game.printBoard();
+                System.out.println("더 이상 움직일 수 없습니다. GAME OVER! 최종 점수: " + game.score);
+                break;
+            }
+        }
+        scanner.close();
+    }
+}
+```
+![Alt homework11](./homework15.jpg)
